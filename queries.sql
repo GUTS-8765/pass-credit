@@ -1,7 +1,6 @@
 SET NAMES utf8mb4;
 USE ozon;
 
-
 SELECT o.order_id, c.full_name, o.status, o.total_amount
 FROM orders o
 JOIN customers c ON c.customer_id = o.customer_id
@@ -91,7 +90,6 @@ WHERE status = 'paid' AND order_date < '2026-11-10';
 SELECT payment_id, order_id, status
 FROM payments
 WHERE status = 'pending';
-
 
 START TRANSACTION;
     DELETE FROM payments WHERE status = 'pending';
