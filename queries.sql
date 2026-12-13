@@ -59,3 +59,6 @@ EXPLAIN SELECT * FROM orders WHERE status = 'paid';
 
 SELECT id, title, price FROM products WHERE category = 'Красота';
 UPDATE products SET price = ROUND(price * 1.10, 2) WHERE category = 'Красота';
+set sql_safe_updates = 0;
+update products set price  =  round(price * 1.10, 2) where category = 'Красота';
+set sql_safe_updates = 1;
