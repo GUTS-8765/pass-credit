@@ -1,64 +1,100 @@
-USE ozone_simple;
+use ozone_simple;
 
-SELECT u.full_name, o.id AS order_id, p.title, oi.quantity, oi.price_at_purchase
-FROM users u
-JOIN orders o ON u.id = o.user_id
-JOIN order_items oi ON o.id = oi.order_id
-JOIN products p ON oi.product_id = p.id
-ORDER BY u.full_name ASC, o.id DESC;
+select 
+    u.full_name, 
+    o.id as order_id, 
+    p.title, 
+    oi.quantity, 
+    oi.price_at_purchase
+from users u
+join orders o on u.id = o.user_id
+join order_items oi on o.id = oi.order_id
+join products p on oi.product_id = p.id
+order by u.full_name asc, o.id desc;
 
-SELECT id, title, category, price
-FROM products
-WHERE title LIKE '%1 л%' OR title LIKE '%pro%';
+select id, title, category, price
+from products
+where title like '%1 л%' or title like '%pro%';
 
-SELECT u.full_name, COUNT(o.id) AS total_orders
-FROM users u
-LEFT JOIN orders o ON u.id = o.user_id
-GROUP BY u.id, u.full_name;
+select 
+    u.full_name, 
+    count(o.id) as total_orders
+from users u
+left join orders o on u.id = o.user_id
+group by u.id, u.full_name;
 
-SELECT p.category, SUM(oi.quantity * oi.price_at_purchase) AS revenue
-FROM order_items oi
-JOIN products p ON oi.product_id = p.id
-JOIN orders o ON oi.order_id = o.id
-WHERE o.status != 'cancelled'
-GROUP BY p.category
-HAVING revenue > 5000;
+select 
+    p.category, 
+    sum(oi.quantity * oi.price_at_purchase) as revenue
+from order_items oi
+join products p on oi.product_id = p.id
+join orders o on oi.order_id = o.id
+where o.status != 'cancelled' or o.status is null
+group by p.category
+having revenue > 5000;
 
-WITH avg_price_cte AS (
-    SELECT AVG(price) AS avg_val FROM products
+with avg_price_cte as (
+    select avg(price) as avg_val from products
 )
-SELECT title, price
-FROM products, avg_price_cte
-WHERE products.price > avg_price_cte.avg_val;
+select p.title, p.price
+from products p
+cross join avg_price_cte a
+where p.price > a.avg_val;
 
-CREATE OR REPLACE VIEW v_active_orders AS
-SELECT id, user_id, pickup_point, status FROM orders WHERE status IN ('new', 'paid');
+create or replace view v_active_orders as
+select id, user_id, pickup_point, status
+from orders
+where status in ('new', 'paid');
 
-CREATE OR REPLACE VIEW v_low_stock AS
-SELECT id, title, stock FROM products WHERE stock < 15;
+create or replace view v_low_stock as
+select id, title, stock
+from products
+where stock < 15;
 
-CREATE OR REPLACE VIEW v_delivered_orders AS
-SELECT id, user_id, delivered_at FROM orders WHERE status = 'delivered';
+create or replace view v_delivered_orders as
+select id, user_id, delivered_at
+from orders
+where status = 'delivered';
 
-CREATE OR REPLACE VIEW v_order_receipts AS
-SELECT 
-    o.id AS 'Номер заказа',
-    u.full_name AS 'Покупатель',
-    DATE_FORMAT(o.created_at, '%d.%m.%Y %H:%i') AS 'Дата оформления',
-    CONCAT(ROUND(SUM(oi.quantity * oi.price_at_purchase), 0), ' руб.') AS 'Итого'
-FROM orders o
-JOIN users u ON o.user_id = u.id
-JOIN order_items oi ON o.id = oi.order_id
-GROUP BY o.id, u.full_name, o.created_at;
+create or replace view v_order_receipts as
+select 
+    o.id as 'Номер заказа',
+    u.full_name as 'Покупатель',
+    date_format(o.created_at, '%d.%m.%Y %H:%i') as 'Дата оформления',
+    concat(round(sum(oi.quantity * oi.price_at_purchase), 2), ' руб.') as 'Итого'
+from orders o
+join users u on o.user_id = u.id
+join order_items oi on o.id = oi.order_id
+group by o.id, u.full_name, o.created_at;
 
-SELECT * FROM v_order_receipts;
+select * from v_order_receipts;
 
-EXPLAIN SELECT * FROM orders WHERE status = 'paid';
-CREATE INDEX idx_orders_status ON orders(status);
-EXPLAIN SELECT * FROM orders WHERE status = 'paid';
+set @idx_exists = (
+    select count(*) 
+    from information_schema.statistics 
+    where table_schema = database() 
+      and table_name = 'orders' 
+      and index_name = 'idx_orders_status'
+);
+set @drop_sql = if(@idx_exists > 0, 'drop index idx_orders_status on orders', 'select 1');
+prepare stmt from @drop_sql;
+execute stmt;
+deallocate prepare stmt;
 
-SELECT id, title, price FROM products WHERE category = 'Красота';
-UPDATE products SET price = ROUND(price * 1.10, 2) WHERE category = 'Красота';
+explain select * from orders where status = 'paid';
+
+create index idx_orders_status on orders(status);
+
+explain select * from orders where status = 'paid';
+
+select id, title, price from products where category = 'Красота';
+
 set sql_safe_updates = 0;
-update products set price  =  round(price * 1.10, 2) where category = 'Красота';
+
+update products
+set price = round(price * 1.10, 2)
+where category = 'Красота';
+
 set sql_safe_updates = 1;
+
+select id, title, price from products where category = 'Красота';
