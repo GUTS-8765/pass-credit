@@ -1,4 +1,4 @@
-USE ozone_simple;
+use ozone_simple;
 
 start transaction;
 insert into order_items (order_id, product_id, quantity, price_at_purchase) values (4, 2, 1, 1290.00);
@@ -18,7 +18,7 @@ select id, full_name, city from users;
 
 drop user if exists 'ozone_guest'@'localhost';
 create user 'ozon_guest'@'localhost' identified by 'GuestPass123!';
-GRANT SELECT ON ozone_simple.v_public_users TO 'ozon_guest'@'localhost';
+grant select on ozone_simple.v_public_users TO 'ozon_guest'@'localhost';
 flush privileges;
 
 revoke all privileges, grant option from 'ozone_guest'@'localhost';
